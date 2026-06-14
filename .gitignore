@@ -1,0 +1,13 @@
+# Local account mappings and secrets
+.env
+.env.*
+!.env.example
+
+# Personal operating instructions; keep outside the publishable repo.
+Operating-Instructions-Andi.md
+
+# Local/editor noise
+.DS_Store
+Thumbs.db
+*.log
+
