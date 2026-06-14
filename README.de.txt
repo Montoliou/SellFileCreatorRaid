@@ -38,6 +38,15 @@ Sellfile Creator erleichtert das Erstellen von Sell-Dateien für RSL Helper — 
 - HSF (`.hsf`): Die RSL Helper Sellfile. Exportiere sie hier und lade sie anschließend in RSL Helper.
 - Der Standardname beim Speichern lautet `SellfileCreatorRecipes_YYYYMMDD_HHMM.sfc`.
 
+### MultiAccount-Watcher (MVP)
+- `dev\Stream-Account-DB-to-Creator.bat` startet den account-fähigen DB-Watcher.
+- Der Watcher liest `.env`, scannt `%APPDATA%\RslHelper\Config\um*_RslHelper.db` und vergleicht die laufende RSL-Helper-WebSocket-Synchronisation mit den lokalen DB-Signaturen. Bei eindeutigem Treffer wird der Account automatisch gewählt; sonst erscheint ein Konsolenmenü.
+- Pro Account wird ein eigenes Browserprofil unter `.local-browser-profiles\<RSL-ID>` genutzt. Dadurch bleiben Autosave, geladene Basisdateien und UI-Zustand im Creator pro Account getrennt.
+- Exporte landen in `sandbox\exports\<RSL-ID>-exported-sellfile.hsf`. Die aktiven Original-Sellfiles aus RSL Helper werden nicht verändert.
+- Lokale Sandbox-Kopien der Helper-Sellfiles gehören nach `sandbox\account-sellfiles\` und sollten account-qualifiziert benannt sein, z. B. `CattieBrie0408__Lategame-260426.hsf`.
+- Trockenlauf ohne Browserstart: `pwsh -NoProfile -ExecutionPolicy Bypass -File .\dev\run-account-watcher.ps1 -DryRun`. Für automatische Tests ohne Eingabemenü: zusätzlich `-NoPrompt`.
+- Explizite Account-Auswahl: `dev\Stream-Account-DB-to-Creator.bat -AccountId um91503760`.
+
 ### Rezept-Editor
 - Fülle den Rezept-Builder aus und gib deinem Rezept einen eindeutigen „Rezept-Namen“.
 - Klicke auf „Als neues Rezept hinzufügen“, um es zu speichern. Wähle das gespeicherte Rezept in der Liste unter dem Builder aus, um es zu bearbeiten, und sichere Änderungen mit „Ausgewähltes Rezept aktualisieren“.

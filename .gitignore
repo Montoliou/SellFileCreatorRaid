@@ -10,4 +10,10 @@ Operating-Instructions-Andi.md
 .DS_Store
 Thumbs.db
 *.log
+__pycache__/
 
+# Runtime output from local account watcher runs
+.local-browser-profiles/
+dev/exported-sellfile*.hsf
+sandbox/account-sellfiles/*.hsf
+sandbox/exports/

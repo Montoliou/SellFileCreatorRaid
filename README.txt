@@ -40,6 +40,15 @@ Sellfile Creator eases building sell files for RSL Helper — define gear filter
 - HSF (`.hsf`): the RSL Helper Sellfile. Export from this app, then load it in RSL Helper.
 - Saved filename defaults to `SellfileCreatorRecipes_YYYYMMDD_HHMM.sfc`.
 
+### MultiAccount Watcher (MVP)
+- `dev\Stream-Account-DB-to-Creator.bat` starts the account-aware DB watcher.
+- The watcher reads `.env`, scans `%APPDATA%\RslHelper\Config\um*_RslHelper.db`, and compares the live RSL Helper WebSocket sync against local DB signatures. If exactly one account matches, it is selected automatically; otherwise a console menu is shown.
+- Each account uses its own browser profile under `.local-browser-profiles\<RSL-ID>`. This keeps Creator autosave, loaded base files, and UI state separated by account.
+- Exports are written to `sandbox\exports\<RSL-ID>-exported-sellfile.hsf`. Active original sellfiles configured in RSL Helper are not modified.
+- Local sandbox copies of Helper sellfiles belong in `sandbox\account-sellfiles\` and should be account-qualified, for example `CattieBrie0408__Lategame-260426.hsf`.
+- Dry run without launching a browser: `pwsh -NoProfile -ExecutionPolicy Bypass -File .\dev\run-account-watcher.ps1 -DryRun`. For automated checks without an input menu, add `-NoPrompt`.
+- Explicit account selection: `dev\Stream-Account-DB-to-Creator.bat -AccountId um91503760`.
+
 ### Recipe Builder
 - Fill in the Recipe Builder and give your recipe a clear name.
 - Click “Add as new recipe” to save it; then click the saved entry in the list below the builder to select it for editing and update it.

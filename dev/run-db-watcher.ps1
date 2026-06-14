@@ -21,6 +21,8 @@ $defaultParameters = [ordered]@{
     OutputPath          = (Join-Path $PSScriptRoot 'exported-sellfile.hsf')
     WatchGearDb         = $true
     GearDbPath          = $null
+    BrowserExe          = $null
+    BrowserUserDataDir  = $null
 }
 
 # Canonical names keep aliases in sync with the known parameter set.
@@ -31,6 +33,8 @@ $canonicalNames = @{
     'outputpath'         = 'OutputPath'
     'watchgeardb'        = 'WatchGearDb'
     'geardbpath'         = 'GearDbPath'
+    'browserexe'         = 'BrowserExe'
+    'browseruserdatadir' = 'BrowserUserDataDir'
 }
 
 # Boolean parameters are treated as flags or explicit true/false values.
@@ -130,6 +134,15 @@ while ($argIndex -lt $args.Count) {
             Set-ResolvedParameter -Name $canonical -Value ([string]$valueText)
         }
         'OutputPath' {
+            Set-ResolvedParameter -Name $canonical -Value ([string]$valueText)
+        }
+        'GearDbPath' {
+            Set-ResolvedParameter -Name $canonical -Value ([string]$valueText)
+        }
+        'BrowserExe' {
+            Set-ResolvedParameter -Name $canonical -Value ([string]$valueText)
+        }
+        'BrowserUserDataDir' {
             Set-ResolvedParameter -Name $canonical -Value ([string]$valueText)
         }
         default {}
@@ -1814,18 +1827,78 @@ function Get-DefaultHtmlHandlerExe {
     return $null
 }
 
+function Get-ChromiumBrowserExe {
+    $candidates = @(
+        'C:\Program Files\Google\Chrome\Application\chrome.exe',
+        'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+        'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+        'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    return $null
+}
+
+function Test-IsChromiumBrowser {
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    $name = [System.IO.Path]::GetFileName($Path).ToLowerInvariant()
+    return $name -in @('chrome.exe', 'msedge.exe', 'brave.exe', 'vivaldi.exe')
+}
+
 function Open-LaunchUrl {
-    param([string]$Url)
+    param(
+        [string]$Url,
+        [string]$BrowserExe,
+        [string]$BrowserUserDataDir
+    )
 
-    $browserExe = $null
-    try { $browserExe = Get-DefaultHtmlHandlerExe } catch {}
+    $browserExeResolved = $null
+    if (-not [string]::IsNullOrWhiteSpace($BrowserExe)) {
+        $browserExeResolved = $BrowserExe
+    } else {
+        try { $browserExeResolved = Get-DefaultHtmlHandlerExe } catch {}
+    }
 
-    if ($browserExe) {
+    $profileDir = $null
+    if (-not [string]::IsNullOrWhiteSpace($BrowserUserDataDir)) {
+        $profileDir = [System.IO.Path]::GetFullPath($BrowserUserDataDir, (Get-Location).Path)
+        if (-not (Test-Path -LiteralPath $profileDir)) {
+            New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+        }
+
+        if (-not (Test-IsChromiumBrowser -Path $browserExeResolved)) {
+            $chromium = Get-ChromiumBrowserExe
+            if ($chromium) { $browserExeResolved = $chromium }
+        }
+
+        if (Test-IsChromiumBrowser -Path $browserExeResolved) {
+            try {
+                $args = @(
+                    "--user-data-dir=$profileDir",
+                    '--no-first-run',
+                    '--new-window',
+                    $Url
+                )
+                Start-Process -FilePath $browserExeResolved -ArgumentList $args | Out-Null
+                Write-Log -Message ("Launched browser with isolated profile: {0}" -f $profileDir) -Color Cyan
+                return $true
+            } catch {
+                Write-Log -Message ("Failed to launch isolated browser profile via {0}: {1}" -f $browserExeResolved, $_) -Color DarkYellow
+            }
+        } else {
+            Write-Log -Message 'BrowserUserDataDir was requested, but no Chromium browser executable was found; falling back to the default browser profile.' -Color DarkYellow
+        }
+    }
+
+    if ($browserExeResolved) {
         try {
-            Start-Process -FilePath $browserExe -ArgumentList $Url | Out-Null
+            Start-Process -FilePath $browserExeResolved -ArgumentList $Url | Out-Null
             return $true
         } catch {
-            Write-Log -Message ("Failed to launch {0} via {1}: {2}" -f $Url, $browserExe, $_) -Color DarkYellow
+            Write-Log -Message ("Failed to launch {0} via {1}: {2}" -f $Url, $browserExeResolved, $_) -Color DarkYellow
         }
     }
 
@@ -1876,7 +1949,7 @@ if ($WatchGearDb -or -not [string]::IsNullOrWhiteSpace($GearDbPath)) {
     }
 }
 
-if (-not (Open-LaunchUrl -Url $launchUrl)) {
+if (-not (Open-LaunchUrl -Url $launchUrl -BrowserExe $BrowserExe -BrowserUserDataDir $BrowserUserDataDir)) {
     Write-Error "Failed to launch $launchUrl"
 }
 
